@@ -17,10 +17,10 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             // Core only: the per-language packages must stay out so language-data can load them on demand.
-            { name: "vendor-codemirror-view", test: /node_modules[\/]@codemirror[\/]view[\/]/, priority: 40 },
-            { name: "vendor-codemirror", test: /node_modules[\/](@codemirror[\/](state|view|commands|language|search|lang-markdown|autocomplete)|@lezer[\/](common|highlight|lr|markdown)|codemirror|crelt|style-mod|w3c-keyname|@marijn)[\/]/, priority: 30 },
-            { name: "vendor-react", test: /node_modules[\/](react|react-dom|scheduler)[\/]/, priority: 20 },
-            { name: "vendor-markdown", test: /node_modules[\/](markdown-it|dompurify|entities|linkify-it|mdurl|uc\.micro|punycode\.js)[\/]/, priority: 10 },
+            { name: "vendor-codemirror-view", test: /node_modules[/\\]@codemirror[/\\]view[/\\]/, priority: 40 },
+            { name: "vendor-codemirror", test: /node_modules[/\\](@codemirror[/\\](state|view|commands|language|search|lang-markdown|autocomplete)|@lezer[/\\](common|highlight|lr|markdown)|codemirror|crelt|style-mod|w3c-keyname|@marijn)[/\\]/, priority: 30 },
+            { name: "vendor-react", test: /node_modules[/\\](react|react-dom|scheduler)[/\\]/, priority: 20 },
+            { name: "vendor-markdown", test: /node_modules[/\\](markdown-it|dompurify|entities|linkify-it|mdurl|uc\.micro|punycode\.js)[/\\]/, priority: 10 },
           ],
         },
       },
