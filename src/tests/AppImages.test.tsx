@@ -1,5 +1,5 @@
 import { screen, fireEvent, waitFor, act, within } from "@testing-library/react";
-import { type TestPlatform, makePlatform, renderApp } from "./helpers/platform";
+import { type TestPlatform, makePlatform, renderApp, openExport as openExportDialog } from "./helpers/platform";
 
 
 const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -106,7 +106,7 @@ describe("image folder", () => {
 
 describe("exports use the chosen folder", () => {
   async function openExport(format: RegExp) {
-    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await openExportDialog();
     fireEvent.click(screen.getByLabelText(format));
   }
 
@@ -164,7 +164,7 @@ describe("exports use the chosen folder", () => {
     await openDoc();
     await pickFolder(d);
     spy.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await openExportDialog();
     expect(await screen.findByLabelText("匯出預覽")).toBeInTheDocument();
     expect(spy).not.toHaveBeenCalled();
   });

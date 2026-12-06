@@ -21,7 +21,36 @@ function auditSource(doc: Document): { dropped: number; styled: boolean; merged:
 
 const escapeCell = (s: string) => s.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ").trim();
 
-function createService(counters: { dataImages: number; relativeImages: number }): TurndownService {
+const TABLE_MARK = "data-mf-table";
+
+/**
+ * Convert every table to a GFM table up front, innermost first, and empty it. Turndown would otherwise walk
+ * all of a table's cells once as ordinary content (wasted, and superlinear on big tables) before handing the
+ * table to the rule. The result is stored in `tables` and the element keeps only an index marker.
+ */
+function flattenTables(body: HTMLElement, service: TurndownService, tables: string[]): void {
+  for (const table of [...body.querySelectorAll("table")].reverse()) {
+    const rows = [...table.querySelectorAll("tr")].filter((tr) => tr.closest("table") === table);
+    let markdown = "";
+    if (rows.length > 0) {
+      const toCells = (tr: Element) =>
+        [...tr.children]
+          .filter((c) => c.tagName === "TH" || c.tagName === "TD")
+          .map((c) => escapeCell(service.turndown(c as HTMLElement)));
+      const grid = rows.map(toCells);
+      const width = Math.max(1, ...grid.map((r) => r.length));
+      const pad = (r: string[]) => [...r, ...Array(width - r.length).fill("")];
+      const line = (r: string[]) => `| ${pad(r).join(" | ")} |`;
+      const [head, ...rest] = grid;
+      markdown = `\n\n${[line(head), line(Array(width).fill("---")), ...rest.map(line)].join("\n")}\n\n`;
+    }
+    table.setAttribute(TABLE_MARK, String(tables.length));
+    tables.push(markdown);
+    table.replaceChildren();
+  }
+}
+
+function createService(counters: { dataImages: number; relativeImages: number }, tables: string[]): TurndownService {
   const service = new TurndownService({
     headingStyle: "atx",
     codeBlockStyle: "fenced",
@@ -37,23 +66,10 @@ function createService(counters: { dataImages: number; relativeImages: number })
     replacement: (content) => `~~${content}~~`,
   });
 
+  // Tables are converted ahead of the main pass (see `flattenTables`), which leaves a marker behind.
   service.addRule("gfmTable", {
-    filter: "table",
-    replacement: (_content, node) => {
-      const table = node as HTMLTableElement;
-      const rows = [...table.querySelectorAll("tr")].filter((tr) => tr.closest("table") === table);
-      if (rows.length === 0) return "";
-      const toCells = (tr: Element) =>
-        [...tr.children]
-          .filter((c) => c.tagName === "TH" || c.tagName === "TD")
-          .map((c) => escapeCell(service.turndown(c.innerHTML)));
-      const grid = rows.map(toCells);
-      const width = Math.max(1, ...grid.map((r) => r.length));
-      const pad = (r: string[]) => [...r, ...Array(width - r.length).fill("")];
-      const line = (r: string[]) => `| ${pad(r).join(" | ")} |`;
-      const [head, ...body] = grid;
-      return `\n\n${[line(head), line(Array(width).fill("---")), ...body.map(line)].join("\n")}\n\n`;
-    },
+    filter: (node) => node.nodeName === "TABLE" && (node as Element).hasAttribute(TABLE_MARK),
+    replacement: (_content, node) => tables[Number((node as Element).getAttribute(TABLE_MARK))] ?? "",
   });
 
   service.addRule("images", {
@@ -102,7 +118,10 @@ export function htmlToMarkdown(html: string): HtmlConversion {
   assertShallow(body);
 
   const counters = { dataImages: 0, relativeImages: 0 };
-  const markdown = createService(counters).turndown(body.innerHTML).replace(/\n{3,}/g, "\n\n").trim();
+  const tables: string[] = [];
+  const service = createService(counters, tables);
+  flattenTables(body, service, tables);
+  const markdown = service.turndown(body.innerHTML).replace(/\n{3,}/g, "\n\n").trim();
 
   const warnings: string[] = [];
   if (audit.dropped > 0) warnings.push(t("import.warnDropped", { n: audit.dropped }));

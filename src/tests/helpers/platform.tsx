@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { type Mock, vi } from "vitest";
 import { App } from "../../app/App";
 import { browserPlatform } from "../../platform/browser";
@@ -60,4 +60,10 @@ export const renderApp = (platform: Platform) =>
 export function browserPlatformWithFakePrinter(): { platform: Platform; printer: Mocked<Printer> } {
   const printer: Mocked<Printer> = { printHtml: vi.fn<Printer["printHtml"]>(async () => undefined) };
   return { platform: { ...browserPlatform, printer }, printer };
+}
+
+/** Click the toolbar's export button and wait for the (lazily loaded) dialog to appear. */
+export async function openExport(): Promise<void> {
+  fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+  await screen.findByRole("dialog");
 }

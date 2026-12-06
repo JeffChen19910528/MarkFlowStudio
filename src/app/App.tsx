@@ -1,7 +1,6 @@
-import { type CSSProperties, useMemo, useState } from "react";
+import { type CSSProperties, Suspense, lazy, useMemo, useState } from "react";
 import { Editor } from "../editor/Editor";
 import { StatusBanner } from "../components/StatusBanner";
-import { ExportDialog } from "../features/export/ExportDialog";
 import { ImportReport } from "../features/import/ImportReport";
 import { SettingsPanel } from "../features/settings/SettingsPanel";
 import { StatusBar } from "../features/shell/StatusBar";
@@ -28,6 +27,9 @@ import { useScrollSync } from "./useScrollSync";
 import { useSettings } from "./useSettings";
 import { useStatus } from "./useStatus";
 import { useWindowGuards } from "./useWindowGuards";
+
+// The export dialog pulls in every exporter and the print stylesheet; load it only when it is opened.
+const ExportDialog = lazy(() => import("../features/export/ExportDialog").then((m) => ({ default: m.ExportDialog })));
 
 /** Below this width the side panels start collapsed so the editor keeps the space. */
 const isWideScreen = () => typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 1101px)").matches;
@@ -177,6 +179,7 @@ export function App() {
       {actions.importReport && <ImportReport {...actions.importReport} onClose={actions.dismissImportReport} />}
 
       {showExport && (
+        <Suspense fallback={null}>
         <ExportDialog
           markdown={doc.markdown}
           title={doc.title}
@@ -193,6 +196,7 @@ export function App() {
             setStatus({ kind, text });
           }}
         />
+        </Suspense>
       )}
 
       {actions.closingTab && (

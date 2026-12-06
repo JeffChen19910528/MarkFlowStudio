@@ -1,6 +1,6 @@
 import { screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { EditorView } from "@codemirror/view";
-import { browserPlatformWithFakePrinter, renderApp } from "./helpers/platform";
+import { browserPlatformWithFakePrinter, renderApp, openExport } from "./helpers/platform";
 import type { Platform } from "../platform/types";
 import { STORAGE_KEY } from "../settings/settings";
 
@@ -40,9 +40,9 @@ beforeEach(() => {
 afterEach(() => delete w.showSaveFilePicker);
 
 describe("export dialog", () => {
-  it("lists every supported format and no placeholder entries", () => {
+  it("lists every supported format and no placeholder entries", async () => {
     renderApp(platform);
-    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await openExport();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     for (const label of [/HTML 網頁/, /純文字/, /PDF/, /Word \(\.docx\)/]) {
       expect(screen.getByLabelText(label)).toBeEnabled();
@@ -54,7 +54,7 @@ describe("export dialog", () => {
     it("generates asynchronously, validates, and reports losses before exporting", async () => {
       renderApp(platform);
       act(() => type("# 標題\n\n![圖](a.png)"));
-      fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+      await openExport();
       fireEvent.click(screen.getByLabelText(/Word \(\.docx\)/));
       const go = screen.getByRole("button", { name: "選擇位置並匯出" });
       expect(go).toBeDisabled(); // not ready until the file has been generated
@@ -81,7 +81,7 @@ describe("export dialog", () => {
       };
       renderApp(platform);
       act(() => type("# 標題\n\n內容"));
-      fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+      await openExport();
       fireEvent.click(screen.getByLabelText(/Word \(\.docx\)/));
       await screen.findByText(/二進位檔案/);
       fireEvent.click(screen.getByRole("button", { name: "選擇位置並匯出" }));
@@ -94,26 +94,26 @@ describe("export dialog", () => {
       expect(screen.getByRole("status")).toHaveTextContent("已匯出:out.docx");
     });
 
-    it("stays disabled for an empty document", () => {
+    it("stays disabled for an empty document", async () => {
       renderApp(platform);
-      fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+      await openExport();
       fireEvent.click(screen.getByLabelText(/Word \(\.docx\)/));
       expect(screen.getByRole("button", { name: "選擇位置並匯出" })).toBeDisabled();
       expect(screen.getByText(/文件是空的/)).toBeInTheDocument();
     });
   });
 
-  it("blocks export of an empty document", () => {
+  it("blocks export of an empty document", async () => {
     renderApp(platform);
-    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await openExport();
     expect(screen.getByText(/文件是空的/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "選擇位置並匯出" })).toBeDisabled();
   });
 
-  it("validates the file name before enabling export", () => {
+  it("validates the file name before enabling export", async () => {
     renderApp(platform);
     act(() => type("# hi"));
-    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await openExport();
     const name = screen.getByLabelText(/^檔名/);
     const go = screen.getByRole("button", { name: "選擇位置並匯出" });
     expect(go).toBeEnabled();
@@ -129,7 +129,7 @@ describe("export dialog", () => {
     w.showSaveFilePicker = vi.fn(async () => handle);
     renderApp(platform);
     act(() => type("# 標題"));
-    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await openExport();
     fireEvent.click(screen.getByLabelText(/跟隨目前主題/));
     fireEvent.click(screen.getByRole("button", { name: "選擇位置並匯出" }));
 
@@ -148,7 +148,7 @@ describe("export dialog", () => {
     w.showSaveFilePicker = vi.fn(async () => handle);
     renderApp(platform);
     act(() => type("# 標題\n\n**粗**"));
-    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await openExport();
     fireEvent.click(screen.getByLabelText(/純文字/));
     expect(screen.getByLabelText("匯出預覽").textContent).toBe("標題\n\n粗\n");
     fireEvent.click(screen.getByRole("button", { name: "選擇位置並匯出" }));
@@ -161,22 +161,22 @@ describe("export dialog", () => {
     };
     renderApp(platform);
     act(() => type("x"));
-    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await openExport();
     fireEvent.click(screen.getByRole("button", { name: "選擇位置並匯出" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("沒有權限");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   describe("PDF via browser print", () => {
-    const openPdf = () => {
+    const openPdf = async () => {
       renderApp(platform);
       act(() => type("# 報告\n\n內容"));
-      fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+      await openExport();
       fireEvent.click(screen.getByLabelText(/PDF/));
     };
 
-    it("shows PDF options and a print-based action, not a file picker", () => {
-      openPdf();
+    it("shows PDF options and a print-based action, not a file picker", async () => {
+      await openPdf();
       expect(screen.getByRole("group", { name: "PDF 設定" })).toBeInTheDocument();
       expect(screen.getByLabelText("頁面尺寸")).toHaveValue("A4");
       expect(screen.getByRole("button", { name: /開啟列印對話框/ })).toBeEnabled();
@@ -185,7 +185,7 @@ describe("export dialog", () => {
     });
 
     it("sends the print document with the chosen options to the print function, and reports honestly", async () => {
-      openPdf();
+      await openPdf();
       fireEvent.change(screen.getByLabelText("頁面尺寸"), { target: { value: "Letter" } });
       fireEvent.change(screen.getByLabelText("方向"), { target: { value: "landscape" } });
       fireEvent.change(screen.getByLabelText("頁首文字"), { target: { value: "內部資料" } });
@@ -204,8 +204,8 @@ describe("export dialog", () => {
       expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).pdf.pageSize).toBe("Letter");
     });
 
-    it("blocks printing when margins leave no content area", () => {
-      openPdf();
+    it("blocks printing when margins leave no content area", async () => {
+      await openPdf();
       fireEvent.change(screen.getByLabelText("左邊距"), { target: { value: "100" } });
       fireEvent.change(screen.getByLabelText("右邊距"), { target: { value: "100" } });
       expect(screen.getByRole("alert")).toHaveTextContent("左右邊距過大");
@@ -214,18 +214,18 @@ describe("export dialog", () => {
 
     it("shows an error and keeps the dialog open when printing fails", async () => {
       printer.printHtml.mockRejectedValueOnce(new Error("無法建立列印視窗"));
-      openPdf();
+      await openPdf();
       fireEvent.click(screen.getByRole("button", { name: /開啟列印對話框/ }));
       expect(await screen.findByText(/無法建立列印視窗/)).toBeInTheDocument();
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
   });
 
-  it("closes on cancel without writing", () => {
+  it("closes on cancel without writing", async () => {
     const picker = vi.fn();
     w.showSaveFilePicker = picker;
     renderApp(platform);
-    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await openExport();
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(picker).not.toHaveBeenCalled();

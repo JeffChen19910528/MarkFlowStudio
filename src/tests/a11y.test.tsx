@@ -1,3 +1,4 @@
+import { openExport } from "./helpers/platform";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import axe from "axe-core";
 import { EditorView } from "@codemirror/view";
@@ -37,7 +38,7 @@ describe("accessibility (axe)", () => {
   it("export dialog for every format", async () => {
     render(<App />);
     act(() => type("# 標題\n\n內容"));
-    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await openExport();
     for (const label of [/HTML 網頁/, /純文字/, /PDF/, /Word/]) {
       fireEvent.click(screen.getByLabelText(label));
       expect(await violations(), String(label)).toEqual([]);
