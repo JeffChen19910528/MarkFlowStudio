@@ -1,6 +1,7 @@
 import DOMPurify from "dompurify";
 import { t } from "../i18n";
 import TurndownService from "turndown";
+import { FileError } from "../shared/errors";
 
 const DROPPED_TAGS = ["script", "style", "iframe", "object", "embed", "svg", "math", "video", "audio", "canvas", "form", "input", "button", "select", "textarea", "noscript"];
 
@@ -73,6 +74,19 @@ function createService(counters: { dataImages: number; relativeImages: number })
   return service;
 }
 
+/** Deeper trees overflow the recursive converter's stack (a crash an attacker could trigger on purpose). */
+const MAX_NESTING_DEPTH = 200;
+
+function assertShallow(root: HTMLElement): void {
+  // Iterative on purpose: the check itself must not recurse.
+  const stack: [Element, number][] = [[root, 0]];
+  while (stack.length > 0) {
+    const [el, depth] = stack.pop()!;
+    if (depth > MAX_NESTING_DEPTH) throw new FileError("too-large", t("import.htmlTooDeep"));
+    for (const child of el.children) stack.push([child, depth + 1]);
+  }
+}
+
 /** Convert an HTML document or fragment to Markdown, sanitising first and reporting what was lost. */
 export function htmlToMarkdown(html: string): HtmlConversion {
   const source = new DOMParser().parseFromString(html, "text/html");
@@ -84,6 +98,8 @@ export function htmlToMarkdown(html: string): HtmlConversion {
     FORBID_ATTR: ["style"],
     RETURN_DOM: true,
   }) as unknown as HTMLElement;
+
+  assertShallow(body);
 
   const counters = { dataImages: 0, relativeImages: 0 };
   const markdown = createService(counters).turndown(body.innerHTML).replace(/\n{3,}/g, "\n\n").trim();

@@ -48,6 +48,9 @@ const HEARTBEAT_JS = `(function () {
 })();
 `;
 
+/** Upper bound on tracked pages, so a local client cannot grow the table without limit. */
+const MAX_PAGES = 64;
+
 const ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 
 function extensionOf(key) {
@@ -106,6 +109,7 @@ function createApp({ manifest, readAsset, getPort, now = Date.now, config = {} }
       const id = url.searchParams.get("id") ?? "";
       if (!ID_PATTERN.test(id)) return send(req, res, 400, "text/plain; charset=utf-8", "bad id");
       if (name === "ping") {
+        if (!pages.has(id) && pages.size >= MAX_PAGES) return send(req, res, 429, "text/plain; charset=utf-8", "too many pages");
         pages.set(id, now());
         state.everSeen = true;
         state.emptySince = null;

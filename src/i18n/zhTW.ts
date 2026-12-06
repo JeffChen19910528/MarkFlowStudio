@@ -274,6 +274,7 @@ export const zhTW = {
   "import.docxInvalid": "這不是有效的 .docx 檔案(舊版 .doc 不支援)",
   "import.docxUnreadable": "無法讀取 .docx(檔案可能已損毀)",
   "import.docxNotWord": "這個壓縮檔不是 Word 文件(找不到 word/document.xml)",
+  "import.htmlTooDeep": "文件巢狀層級過深,無法安全轉換,已拒絕匯入",
   "import.docxBomb": "檔案解壓縮後過大,已拒絕開啟",
   "import.docxFailed": "轉換 Word 文件失敗",
   "import.warnNoText": "沒有轉出任何文字內容。",

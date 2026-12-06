@@ -273,6 +273,7 @@ export const en: Record<MessageKey, string> = {
   "import.docxInvalid": "This is not a valid .docx file (the old .doc format is not supported)",
   "import.docxUnreadable": "Could not read the .docx (the file may be damaged)",
   "import.docxNotWord": "This archive is not a Word document (word/document.xml not found)",
+  "import.htmlTooDeep": "The document is nested too deeply to convert safely; refused",
   "import.docxBomb": "The file is too large once decompressed; refused",
   "import.docxFailed": "Could not convert the Word document",
   "import.warnNoText": "No text content was produced.",

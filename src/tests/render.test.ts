@@ -1,4 +1,4 @@
-import { renderMarkdown } from "../markdown/render";
+import { renderMarkdown, renderMarkdownBlocks } from "../markdown/render";
 
 describe("renderMarkdown", () => {
   it("renders headings, emphasis, lists, tables, code and links", () => {
@@ -55,4 +55,22 @@ describe("renderMarkdown", () => {
   it("handles malformed markdown without throwing", () => {
     expect(() => renderMarkdown("| a |\n|--\n[unclosed](\n```")).not.toThrow();
   });
+});
+
+describe("renderMarkdownBlocks (incremental preview)", () => {
+  const docs = [
+    "# A\n\ntext\n\n- a\n- b\n\n```js\nlet x;\n\nlet y;\n```\n\n> quote\n\n1. one\n2. two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n![i](./a.png) [l](https://x.test)",
+    "\n\n\n# lead blanks\n\npara",
+    "[ref]: https://x.test\n\nsee [ref]\n\nmore",
+    "one paragraph only",
+    "",
+    "text\n\n    indented code\n\n    still code\n\n---\n\nend",
+  ];
+  const finish = (h: string) => h.replace(/<img /g, '<img data-x="1" ');
+  for (const d of docs) {
+    it(`matches whole-document rendering: ${JSON.stringify(d.slice(0, 24))}`, () => {
+      expect(renderMarkdownBlocks(d, finish, "v")).toBe(finish(renderMarkdown(d)));
+      expect(renderMarkdownBlocks(d, finish, "v")).toBe(finish(renderMarkdown(d))); // cached pass
+    });
+  }
 });

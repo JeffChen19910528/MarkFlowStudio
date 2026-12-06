@@ -304,3 +304,15 @@ describe("lifetime (window closes → server exits)", () => {
     expect(onIdle).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("heartbeat table is bounded", () => {
+  it("refuses new page ids past the cap, but keeps serving known ones", async () => {
+    const codes: number[] = [];
+    for (let i = 0; i < 70; i++) {
+      codes.push((await request(started.port, `/__markflow/ping?id=flood-${String(i).padStart(4, "0")}`)).status);
+    }
+    expect(codes.filter((c) => c === 204)).toHaveLength(64);
+    expect(codes.slice(64).every((c) => c === 429)).toBe(true);
+    expect((await request(started.port, "/__markflow/ping?id=flood-0000")).status).toBe(204);
+  });
+});

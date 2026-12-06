@@ -2,7 +2,7 @@ import { useDeferredValue, useMemo, useRef } from "react";
 import { t } from "../i18n";
 import { useLanguage } from "../i18n/react";
 import { isLocalImageSrc } from "../images";
-import { renderMarkdown } from "../markdown/render";
+import { renderMarkdownBlocks } from "../markdown/render";
 import type { FolderRef } from "../shared/fileRef";
 import { inertBody } from "../shared/inertDom";
 import { useLocalImages } from "./useLocalImages";
@@ -42,8 +42,7 @@ export function Preview({ markdown, onElement, imageFolder, imageReload = 0 }: P
   const deferred = useDeferredValue(markdown);
   const language = useLanguage();
   // `language` is a dependency because prepareImages writes translated tooltips into the HTML.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const html = useMemo(() => prepareImages(renderMarkdown(deferred)), [deferred, language]);
+  const html = useMemo(() => renderMarkdownBlocks(deferred, prepareImages, language), [deferred, language]);
   const article = useRef<HTMLElement>(null);
   useLocalImages(article, html, imageFolder, imageReload);
 
