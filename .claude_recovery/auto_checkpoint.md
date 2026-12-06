@@ -1,14 +1,15 @@
 # 自動中斷快照 (Auto Checkpoint)
 > 由 Stop Hook 自動產生。停止原因：⚠ 異常中斷（自動儲存）
-> 時間：2026-10-15 18:27:35
+> 時間：2026-12-06 16:13:56
 
 ## Git 狀態（中斷當下）
 - Branch: `main`
 - Remote: `https://github.com/JeffChen19910528/MarkFlowStudio.git`
 - 最近幾次 commit：
-  - `07b0d97 Add MarkFlow Studio: Markdown editor with exports, desktop app and zh-TW/English UI (7 minutes ago)`
-- 中斷時未提交的修改：
-  - `?? .claude_recovery/`
+  - `52808b0 Harden security and speed up the live preview (12 seconds ago)`
+  - `7977b5e Remove the link to the deleted docs folder from README (7 weeks ago)`
+  - `f7537f9 Remove Claude/development documents from the repository (7 weeks ago)`
+- 無未提交的修改
 
 ```
 （無未提交的修改）
